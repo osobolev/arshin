@@ -27,7 +27,7 @@ sourceSets {
 
 tasks.withType(JavaCompile::class).configureEach {
     options.encoding = "UTF-8"
-    options.release = 11
+    options.release = 17
 }
 
 dependencies {
