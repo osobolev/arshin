@@ -5,6 +5,7 @@ import freemarker.cache.FileTemplateLoader;
 import freemarker.core.HTMLOutputFormat;
 import freemarker.template.Configuration;
 import io.javalin.Javalin;
+import io.javalin.config.RoutesConfig;
 import io.javalin.http.BadRequestResponse;
 import io.javalin.http.Context;
 import io.javalin.http.staticfiles.Location;
@@ -168,52 +169,53 @@ public final class WebApp {
             ftlConfig.setTemplateLoader(new FileTemplateLoader(new File("web")));
 
             Javalin app = Javalin.create(cfg -> {
-                cfg.showJavalinBanner = false;
+                cfg.startup.showJavalinBanner = false;
                 cfg.staticFiles.add("web/public", Location.EXTERNAL);
                 cfg.fileRenderer(new JavalinFreemarker(ftlConfig));
-            });
-            app.get("/arshin/aiis/html", ctx -> {
-                String num = normalize(ctx.queryParam("num"));
-                LOGGER.info("Request {} for {} from {}", ctx.matchedPath(), num, ip(ctx));
-                if (num == null) {
-                    throw new BadRequestResponse();
-                }
-                Download.NumInfo info = Download.getNumInfo(client.get(), num, prc -> {});
-                Map<String, Object> params = new HashMap<>();
-                params.put("num", num);
-                params.put("regInfo", info.regInfo);
-                params.put("verifyInfo", info.verifyInfo);
-                ctx.render("result.ftl", params);
-            });
-            app.get("/arshin/counter/html", ctx -> {
-                String serial = normalize(ctx.queryParam("serial"));
-                String yearStr = normalize(ctx.queryParam("year"));
-                String monthStr = normalize(ctx.queryParam("month"));
-                LOGGER.info("Request {} for {}/{}/{} from {}", ctx.matchedPath(), serial, yearStr, monthStr, ip(ctx));
-                if (serial == null) {
-                    throw new BadRequestResponse();
-                }
-                Integer year;
-                Integer month;
-                try {
-                    year = tryParse(yearStr);
-                    month = tryParse(monthStr);
-                } catch (NumberFormatException ex) {
-                    throw new BadRequestResponse();
-                }
-                VerifyFilter filter = new VerifyFilter(null, year, month, serial);
-                VerifyInfo verifyInfo = Download.listVerifyItems(client.get(), filter, 100, prc -> {});
-                Map<String, Object> params = new HashMap<>();
-                params.put("serial", serial);
-                params.put("verifyInfo", verifyInfo);
-                ctx.render("result2.ftl", params);
-            });
-            app.post("/arshin/apply", ctx -> {
-                String body = ctx.body();
-                JSONObject object = JSONFactory.JSON.parseObject(body);
-                if (!sendRequest(props, object)) {
-                    throw new BadRequestResponse();
-                }
+                RoutesConfig routes = cfg.routes;
+                routes.get("/arshin/aiis/html", ctx -> {
+                    String num = normalize(ctx.queryParam("num"));
+                    LOGGER.info("Request {} for {} from {}", ctx.endpoint().path, num, ip(ctx));
+                    if (num == null) {
+                        throw new BadRequestResponse();
+                    }
+                    Download.NumInfo info = Download.getNumInfo(client.get(), num, prc -> {});
+                    Map<String, Object> params = new HashMap<>();
+                    params.put("num", num);
+                    params.put("regInfo", info.regInfo);
+                    params.put("verifyInfo", info.verifyInfo);
+                    ctx.render("result.ftl", params);
+                });
+                routes.get("/arshin/counter/html", ctx -> {
+                    String serial = normalize(ctx.queryParam("serial"));
+                    String yearStr = normalize(ctx.queryParam("year"));
+                    String monthStr = normalize(ctx.queryParam("month"));
+                    LOGGER.info("Request {} for {}/{}/{} from {}", ctx.endpoint().path, serial, yearStr, monthStr, ip(ctx));
+                    if (serial == null) {
+                        throw new BadRequestResponse();
+                    }
+                    Integer year;
+                    Integer month;
+                    try {
+                        year = tryParse(yearStr);
+                        month = tryParse(monthStr);
+                    } catch (NumberFormatException ex) {
+                        throw new BadRequestResponse();
+                    }
+                    VerifyFilter filter = new VerifyFilter(null, year, month, serial);
+                    VerifyInfo verifyInfo = Download.listVerifyItems(client.get(), filter, 100, prc -> {});
+                    Map<String, Object> params = new HashMap<>();
+                    params.put("serial", serial);
+                    params.put("verifyInfo", verifyInfo);
+                    ctx.render("result2.ftl", params);
+                });
+                routes.post("/arshin/apply", ctx -> {
+                    String body = ctx.body();
+                    JSONObject object = JSONFactory.JSON.parseObject(body);
+                    if (!sendRequest(props, object)) {
+                        throw new BadRequestResponse();
+                    }
+                });
             });
 
             int port = Integer.parseInt(props.getProperty("port", "8080"));
