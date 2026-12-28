@@ -27,8 +27,7 @@ final class ExpiredSupplier<T> implements Supplier<T> {
         long now = System.currentTimeMillis();
         synchronized (lock) {
             if (cached == null || now - cachedTimestamp >= msTimeout) {
-                if (cached instanceof AutoCloseable) {
-                    AutoCloseable closeable = (AutoCloseable) cached;
+                if (cached instanceof AutoCloseable closeable) {
                     try {
                         closeable.close();
                     } catch (Exception ex) {

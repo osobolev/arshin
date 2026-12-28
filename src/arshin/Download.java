@@ -38,14 +38,7 @@ final class Download {
         }
     }
 
-    private static final class Success<T> {
-
-        final T result;
-
-        Success(T result) {
-            this.result = result;
-        }
-    }
+    private record Success<T>(T result) {}
 
     private static Success<JSONObject> parse(ClassicHttpResponse response) throws IOException {
         int code = response.getCode();
@@ -98,9 +91,9 @@ final class Download {
             ClassicHttpRequest get = buf.build();
             JSONObject value = execute(client, get, "https://fgis.gost.ru/fundmetrology/registry/4");
             Parser.RegPage page = Parser.parseReg(value, num, list);
-            if (page.portion <= 0 || list.size() >= page.totalCount)
+            if (page.portion() <= 0 || list.size() >= page.totalCount())
                 break;
-            progress.accept((double) list.size() / page.totalCount);
+            progress.accept((double) list.size() / page.totalCount());
             pageNumber++;
         }
         progress.accept(1.0);
@@ -121,22 +114,22 @@ final class Download {
         boolean extraItems = false;
         while (true) {
             MyRequestBuilder buf = new MyRequestBuilder("https://fgis.gost.ru/fundmetrology/cm/xcdb/vri/select");
-            if (filter.regNum != null) {
-                buf.addParameter("fq", "mi.mitnumber:" + filter.regNum);
+            if (filter.regNum() != null) {
+                buf.addParameter("fq", "mi.mitnumber:" + filter.regNum());
             }
-            if (filter.year != null) {
-                buf.addParameter("fq", "verification_year:" + filter.year);
-                if (filter.month != null) {
-                    YearMonth ym = YearMonth.of(filter.year.intValue(), filter.month.intValue());
+            if (filter.year() != null) {
+                buf.addParameter("fq", "verification_year:" + filter.year());
+                if (filter.month() != null) {
+                    YearMonth ym = YearMonth.of(filter.year().intValue(), filter.month().intValue());
                     buf.addParameter("fq", String.format(
                         "verification_date:[%sT00:00:00Z TO %sT23:59:59Z]",
                         ym.atDay(1), ym.atEndOfMonth()
                     ));
                 }
             }
-            if (filter.serial != null) {
+            if (filter.serial() != null) {
                 buf.addParameter("fq", "mi.mititle:*Счетчики* *Счётчики*");
-                StringTokenizer tok = new StringTokenizer(filter.serial, " ");
+                StringTokenizer tok = new StringTokenizer(filter.serial(), " ");
                 while (tok.hasMoreTokens()) {
                     String t = tok.nextToken().trim();
                     buf.addParameter("fq", "mi.number:*" + t + "*");
@@ -154,27 +147,21 @@ final class Download {
                 extraItems = true;
                 break;
             }
-            int downloaded = page.start + page.portion;
-            if (page.portion <= 0 || downloaded >= page.numFound)
+            int downloaded = page.start() + page.portion();
+            if (page.portion() <= 0 || downloaded >= page.numFound())
                 break;
             start = downloaded;
-            int progressMax = limit > 0 ? Math.min(page.numFound, limit) : page.numFound;
+            int progressMax = limit > 0 ? Math.min(page.numFound(), limit) : page.numFound();
             progress.accept((double) downloaded / progressMax);
         }
         progress.accept(1.0);
         return new VerifyInfo(list, extraItems);
     }
 
-    static final class NumInfo {
-
-        final RegInfo regInfo;
-        final VerifyInfo verifyInfo;
-
-        NumInfo(RegInfo regInfo, VerifyInfo verifyInfo) {
-            this.regInfo = regInfo;
-            this.verifyInfo = verifyInfo;
-        }
-    }
+    record NumInfo(
+        RegInfo regInfo,
+        VerifyInfo verifyInfo
+    ) {}
 
     static NumInfo getNumInfo(HttpClient client, String num, DoubleConsumer progress) throws Exception {
         RegInfo regInfo = listRegItems(client, num, prc -> progress.accept(prc * 0.5));

@@ -182,8 +182,8 @@ public final class WebApp {
                     Download.NumInfo info = Download.getNumInfo(client.get(), num, prc -> {});
                     Map<String, Object> params = new HashMap<>();
                     params.put("num", num);
-                    params.put("regInfo", info.regInfo);
-                    params.put("verifyInfo", info.verifyInfo);
+                    params.put("regInfo", info.regInfo());
+                    params.put("verifyInfo", info.verifyInfo());
                     ctx.render("result.ftl", params);
                 });
                 routes.get("/arshin/counter/html", ctx -> {

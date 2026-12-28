@@ -17,16 +17,13 @@ final class Parser {
     public static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd.MM.yyyy");
 
     private static String toString(Object value) {
-        if (value instanceof Boolean) {
-            Boolean b = (Boolean) value;
+        if (value instanceof Boolean b) {
             return b.booleanValue() ? "Да" : "Нет";
-        } else if (value instanceof Number) {
-            Number n = (Number) value;
+        } else if (value instanceof Number n) {
             return n.toString();
         } else if (value instanceof String) {
             return (String) value;
-        } else if (value instanceof JSONArray) {
-            JSONArray array = (JSONArray) value;
+        } else if (value instanceof JSONArray array) {
             return array.toList().stream().map(Parser::toString).collect(Collectors.joining(", "));
         } else if (value == null) {
             return "";
@@ -35,16 +32,10 @@ final class Parser {
         }
     }
 
-    static final class RegPage {
-
-        final int totalCount;
-        final int portion;
-
-        RegPage(int totalCount, int portion) {
-            this.totalCount = totalCount;
-            this.portion = portion;
-        }
-    }
+    record RegPage(
+        int totalCount,
+        int portion
+    ) {}
 
     static RegPage parseReg(JSONObject root, String num, List<ItemReg> list) throws IOException {
         int status = root.get("status", int.class).intValue();
@@ -86,18 +77,11 @@ final class Parser {
         return new RegPage(totalCount, items.length());
     }
 
-    static final class VerifyPage {
-
-        final int start;
-        final int numFound;
-        final int portion;
-
-        VerifyPage(int start, int numFound, int portion) {
-            this.start = start;
-            this.numFound = numFound;
-            this.portion = portion;
-        }
-    }
+    record VerifyPage(
+        int start,
+        int numFound,
+        int portion
+    ) {}
 
     private static String formatDate(String dateStr) {
         if (dateStr == null)
