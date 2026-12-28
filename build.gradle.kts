@@ -38,7 +38,6 @@ dependencies {
         exclude(group = "org.eclipse.jetty.ee10.websocket")
     }
     implementation("io.javalin:javalin-rendering-freemarker:7.3.0")
-    implementation("org.freemarker:freemarker:2.3.35")
     implementation("org.eclipse.angus:angus-mail:2.0.5")
     runtimeOnly("ch.qos.logback:logback-classic:1.6.10")
 }
